@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>元素反应实验室</title>
+<style>
+:root{--bg:#e9efe9;--panel:#f6f9f6;--ink:#1b2a38;--sub:#566873;--line:#c3d1ca;--acc:#1f6fd1;--hot:#d9651f;--stage:#dce6e0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101c26;--panel:#182a37;--ink:#e4eef0;--sub:#92a8b2;--line:#2c4352;--acc:#5aa2f5;--hot:#f08a45;--stage:#15303f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101c26;--panel:#182a37;--ink:#e4eef0;--sub:#92a8b2;--line:#2c4352;--acc:#5aa2f5;--hot:#f08a45;--stage:#15303f;color-scheme:dark}
+html{height:100%}*{box-sizing:border-box}
+body{margin:0;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;gap:8px}
+h1{font:700 20px/1.2 "Songti SC","Noto Serif SC",Georgia,serif;margin:0}
+#prog{font-size:12px;color:var(--sub)}
+header button,#dexp button{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+#stage{position:relative;flex:1;min-height:0;margin:0 8px;border-radius:16px;overflow:hidden;background:var(--stage) radial-gradient(var(--line) 1px,transparent 1.5px) 0 0/22px 22px;touch-action:none}
+#stage.shake{animation:sh .45s}
+@keyframes sh{0%,100%{transform:none}20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,3px)}}
+#banner{position:absolute;left:8px;right:8px;top:8px;z-index:30;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px;opacity:0;transition:opacity .3s}
+#banner.on{opacity:1}
+#banner .eq{font:600 15px/1.4 Cambria,"Songti SC",Georgia,serif}
+#banner em{font-style:normal;color:var(--hot)}
+#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--sub);font-size:14px;pointer-events:none}
+.item{position:absolute;touch-action:none;cursor:grab;z-index:5}
+.item.drag{z-index:15;cursor:grabbing;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+.item svg{width:100%;height:100%;display:block;overflow:visible;color:var(--ink)}
+.item.pour{animation:tilt .4s}
+.item.boil{animation:sh .45s}
+@keyframes tilt{50%{transform:rotate(-10deg)}}
+.fl{transform-box:fill-box;transform-origin:50% 100%;animation:fl .4s ease-in-out infinite alternate}
+@keyframes fl{to{transform:scale(1,1.15)}}
+.lab{position:absolute;top:100%;left:-10px;right:-10px;text-align:center;font:600 10px Cambria,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);pointer-events:none}
+.bub{position:absolute;width:30px;height:30px;border-radius:50%;opacity:.85;font:700 8px system-ui,sans-serif;color:#1b2a38;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:25;animation:rise 1.3s ease-out forwards}
+@keyframes rise{to{transform:translateY(-70px);opacity:0}}
+#shelf{background:var(--panel);border-top:1px solid var(--line);margin-top:8px;padding:6px 0 8px;transition:background .2s}
+#shelf.del{background:#e8742c40}
+#q{display:block;width:calc(100% - 20px);margin:0 10px 6px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;user-select:text;-webkit-user-select:text}
+#tabs{display:flex;gap:6px;padding:0 10px}
+#tabs button{flex:1;font:inherit;font-size:13px;font-weight:600;color:var(--sub);background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:6px 0;cursor:pointer}
+#tabs button.on{color:var(--ink);border-color:var(--ink)}
+#row{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,78px);gap:6px;overflow-x:auto;padding:8px 12px 2px}
+.mini{flex:none;width:58px;height:78px;touch-action:pan-x;cursor:grab;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.mini svg{width:44px;height:44px;display:block;color:var(--ink);overflow:visible}
+.mini small{font:600 10px system-ui,sans-serif;color:var(--sub);white-space:nowrap;overflow:hidden;max-width:58px;text-overflow:ellipsis}
+.none{grid-row:1/3;color:var(--sub);font-size:13px;padding:8px;white-space:nowrap}
+#tip{font-size:11px;color:var(--sub);padding:2px 12px 0}
+#dexp{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+#dexp[hidden]{display:none}
+#dexp div.box{background:var(--panel);width:100%;max-height:75%;overflow:auto;border-radius:16px 16px 0 0;padding:14px;user-select:text}
+#dexp h2{font:600 16px "Songti SC",Georgia,serif;margin:0 0 8px}
+#dexp p{margin:0 0 6px;font:14px/1.5 Cambria,"Songti SC",Georgia,serif;border-left:3px solid var(--acc);padding-left:8px}
+#dexp button{margin-top:8px;width:100%;padding:10px;border-radius:10px}
+button:focus-visible,#q:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+.ap{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;padding:8px;border:1px solid var(--line);border-radius:10px}
+.apic{flex:none;width:64px;height:64px;display:flex;align-items:center;justify-content:center;background:var(--stage);border-radius:10px}
+.apic svg{width:52px;height:52px;color:var(--ink);overflow:visible}
+.ap b{font:600 15px "Songti SC",Georgia,serif}
+.ap em{font-style:normal;font-size:11px;color:var(--sub);margin-left:4px}
+.ap p{margin:4px 0 0;font-size:13px;color:var(--ink);border:none;padding:0}
+.bub{}
+</style>
+</head>
+<body>
+<header><div><h1>元素反应实验室</h1><div id="prog"></div></div><div><button id="dex">图鉴</button> <button id="apx">器材</button> <button id="clr">清空</button></div></header>
+<div id="stage"><div id="banner"></div><div id="hint">从下面选出瓶子、容器和仪器，放到实验台上。<br>点瓶盖开关，拖到容器上倒入；点器材可看用途。</div></div>
+<footer id="shelf"><input id="q" type="search" placeholder="搜索药品：名称或化学式，如 硫酸、CuSO4" autocomplete="off" aria-label="搜索药品"><div id="tabs"></div><div id="row"></div><div id="tip">点一下放到台上，或向上拖进实验区；拖回这里丢掉。试管夹拖到试管上会自动夹住；酒精灯拖到容器下面会自动对准。</div></footer>
+<div id="dexp" hidden><div class="box"><h2 id="dh"></h2><div id="dl"></div><button id="dc">关闭</button></div></div>
+<script>
+
+const $=s=>document.querySelector(s);
+// 物质：化学式 名称 状态(s固体 l液体 g气体) 颜色
+const SP={};
+`O2 氧气 g #8fd0ff
+H2 氢气 g #c7e3ff
+CO2 二氧化碳 g #aab6bf
+CO 一氧化碳 g #9aa3b8
+N2 氮气 g #a5c4ff
+Cl2 氯气 g #bfe05a
+NH3 氨气 g #d6ccff
+SO2 二氧化硫 g #e6cf70
+CH4 甲烷 g #a9dcb8
+H2S 硫化氢 g #cfc84e
+NO2 二氧化氮 g #d2793a
+He 氦气 g #ffd5e6
+H2O 水 l #7db8e8
+HCl 盐酸 l #bcdce8
+H2SO4 硫酸 l #e6dc8a
+HNO3 硝酸 l #f0e2a8
+NaOH 氢氧化钠 l #c9d3ff
+KOH 氢氧化钾 l #cdd0ff
+Ca(OH)2 石灰水 l #cfe6da
+Ba(OH)2 氢氧化钡 l #d4e4dc
+NH3.H2O 氨水 l #dcd4f8
+Na2CO3 碳酸钠 l #d8d8ee
+NaCl 食盐水 l #d0d6dc
+KCl 氯化钾 l #d8dce0
+AgNO3 硝酸银 l #d6d6e4
+CuSO4 硫酸铜 l #2f7fe0
+CuCl2 氯化铜 l #2fa3a0
+FeCl3 氯化铁 l #d9902a
+FeSO4 硫酸亚铁 l #8cc47e
+FeCl2 氯化亚铁 l #9ccf8e
+BaCl2 氯化钡 l #d9d9c4
+CaCl2 氯化钙 l #dde0d0
+MgSO4 硫酸镁 l #dfe6e6
+MgCl2 氯化镁 l #e2e6e2
+ZnSO4 硫酸锌 l #e0e6e6
+ZnCl2 氯化锌 l #e0e4e8
+Na2SO4 硫酸钠 l #e4e6ea
+NaNO3 硝酸钠 l #e6e6ea
+KNO3 硝酸钾 l #e8e6e6
+Pb(NO3)2 硝酸铅 l #e4e0e8
+KI 碘化钾 l #e8e4d8
+H2O2 双氧水 l #d8f0f4
+C2H5OH 酒精 l #e8dcc8
+AlCl3 氯化铝 l #e4e8ec
+Al2(SO4)3 硫酸铝 l #e6e9ee
+Cu(NO3)2 硝酸铜 l #3a90d8
+Zn(NO3)2 硝酸锌 l #e2e6ea
+Ba(NO3)2 硝酸钡 l #e4e6e0
+MnCl2 氯化锰 l #f0c8d0
+PP 酚酞 l #e8f0f0
+PPr 变红的酚酞 l #ff5fa8
+Fe 铁 s #6b7078
+Zn 锌 s #8f98a3
+Cu 铜 s #b8602f
+Mg 镁 s #d9dde0
+Al 铝 s #c3c8cc
+Na 钠 s #c4c8d0
+K 钾 s #d0cfe0
+Ca 钙 s #d6d2c4
+Ag 银 s #c9ced4
+C 碳 s #2b2b30
+S 硫 s #e8d22a
+P 红磷 s #b4262e
+I2 碘 s #5a3a78
+CaCO3 碳酸钙 s #efefe8
+CaO 生石灰 s #f1ede0
+CuO 氧化铜 s #2a2a2a
+Fe2O3 氧化铁 s #a23a22
+MnO2 二氧化锰 s #3a3030
+MgO 氧化镁 s #f0f0f0
+NaHCO3 小苏打 s #f3f3f3
+KMnO4 高锰酸钾 s #6b1d6b
+KClO3 氯酸钾 s #f0f0f0
+AgCl 氯化银 s #f2f2f2
+BaSO4 硫酸钡 s #ececec
+BaCO3 碳酸钡 s #e4e4e4
+CuCO3 碳酸铜 s #4fb5a0
+Cu(OH)2 氢氧化铜 s #3a8fe8
+Fe(OH)3 氢氧化铁 s #a8532a
+Mg(OH)2 氢氧化镁 s #f4f4f4
+Al(OH)3 氢氧化铝 s #efefef
+PbI2 碘化铅 s #f0d020
+CaSO4 硫酸钙 s #e8e8e0
+Ag2O 氧化银 s #6b4a32
+NH4Cl 氯化铵 s #f0f0f0
+P2O5 五氧化二磷 s #f6f6f6
+Fe3O4 四氧化三铁 s #3a3a3e
+Ar 氩气 g #d8c8ff
+Ne 氖气 g #ff9f7a
+NO 一氧化氮 g #c9a79a
+C2H2 乙炔 g #e8e0b0
+C2H4 乙烯 g #c8e8b8
+C3H8 丙烷 g #e8c8a8
+Hg 汞 l #b8c0c8
+Br2 溴 l #a8401e
+KBr 溴化钾 l #e6e2d6
+CH3COOH 醋酸 l #f0e8c0
+H3PO4 磷酸 l #e8ecd0
+Na2S 硫化钠 l #e6e0b0
+KSCN 硫氰化钾 l #e8e6e0
+Fe(SCN)3 硫氰化铁 l #c0201e
+Na2SiO3 水玻璃 l #e4e8ee
+C6H12O6 葡萄糖 l #f0e6d0
+St 淀粉 l #f0eee0
+StI 淀粉碘 l #2a2a6a
+NaClO 漂白水 l #e6f0cc
+K2CrO4 铬酸钾 l #e6d020
+K2Cr2O7 重铬酸钾 l #e8781c
+Ca(NO3)2 硝酸钙 l #e8ece4
+Fe2(SO4)3 硫酸铁 l #d2a23c
+K2SO4 硫酸钾 l #e6e8ea
+Lit 石蕊 l #8a5fd0
+LitR 变红的石蕊 l #e0405a
+LitB 变蓝的石蕊 l #3a5fd0
+LiOH 氢氧化锂 l #cdd0ff
+NiCl2 氯化镍 l #7fc87a
+SnCl2 氯化亚锡 l #e8e8e4
+CH3COONa 醋酸钠 l #e8e8e0
+C2H4Br2 二溴乙烷 l #e8d8c0
+Li 锂 s #c8c8d0
+Si 硅 s #5a5f6e
+Cr 铬 s #a8b8c8
+Ni 镍 s #b8bcb4
+Sn 锡 s #c8ccd0
+Pb 铅 s #6a707a
+Au 金 s #e8b820
+Ba 钡 s #d8d8c0
+Ti 钛 s #9aa0aa
+Mn 锰 s #9a8aa0
+ZnO 氧化锌 s #f2f0e4
+Al2O3 氧化铝 s #f4f0ec
+SiO2 二氧化硅 s #e8e0c8
+Na2O2 过氧化钠 s #f0e8a8
+(NH4)2SO4 硫酸铵 s #f0f0f0
+NH4NO3 硝酸铵 s #f2f2f2
+FeS 硫化亚铁 s #3a3028
+ZnS 硫化锌 s #eeeeee
+CuS 硫化铜 s #1a2030
+PbS 硫化铅 s #2a2a30
+PbSO4 硫酸铅 s #f0f0f0
+PbCl2 氯化铅 s #f4f4f4
+PbCrO4 铬酸铅 s #f0c820
+AgBr 溴化银 s #e8e4a8
+AgI 碘化银 s #f0e070
+Ag2S 硫化银 s #2a2a2a
+Zn(OH)2 氢氧化锌 s #f0f2f2
+CaC2 电石 s #8a8a8e
+CuSO4.5H2O 胆矾 s #3a7fd8
+Cu2O 氧化亚铜 s #b8321e
+Cu2(OH)2CO3 铜绿 s #3a9a7a
+Ca3(PO4)2 磷酸钙 s #f0efe8
+Cr2O3 氧化铬 s #3a7a3a
+TiO2 二氧化钛 s #fafafa
+HgS 辰砂 s #c8201e
+K2MnO4 锰酸钾 s #2a5a2a
+CH3Cl 一氯甲烷 g #cfe0c8
+HClO 次氯酸 l #e8f4d8
+SO3 三氧化硫 l #e6e2c8
+N2O5 五氧化二氮 s #f4f4f0
+Na2O 氧化钠 s #f0f0ec
+K2O 氧化钾 s #efefe8
+Na2SO3 亚硫酸钠 l #e6e8e0
+HNO2 亚硝酸 l #e8f0d8
+NaNO2 亚硝酸钠 s #f0f0e8
+NaHSO4 硫酸氢钠 l #e4e8dc
+KHSO4 硫酸氢钾 l #e6e8e0
+Ca(HSO4)2 硫酸氢钙 l #e2e8d8
+KHCO3 碳酸氢钾 l #e8e8ec
+K2CO3 碳酸钾 l #e8e6e0
+FeSO4.7H2O 绿矾 s #7fc27a
+Fe2(SO4)3.9H2O 九水硫酸铁 s #c89a3c
+CaSO4.2H2O 生石膏 s #f2f2ec
+CaSO4.H2O 熟石膏 s #f0f0ea
+MgSO4.7H2O 七水硫酸镁 s #eef0ee
+ZnSO4.7H2O 七水硫酸锌 s #eef0f0
+Na2SO4.10H2O 芒硝 s #f2f4f4
+Na2CO3.10H2O 十水碳酸钠 s #eef0f4
+H2SO3 亚硫酸 l #e6ead0
+H2CO3 碳酸 l #d8e8ee
+Ca(HCO3)2 碳酸氢钙 l #e0ecec
+Ca(ClO)2 漂白粉 s #f4f4ee
+加热 酒精灯 c #f08a45
+高温 喷灯 c #4a90e8
+点燃 火柴 c #c8201e
+通电 电池 c #f6c23a
+光照 阳光 c #f6c23a`.split('\n').forEach(l=>{const[id,cn,st,col]=l.split(' ');SP[id]={id,cn,st,col}});
+const RULES=`2HCl+Na2CO3>2NaCl+H2O+CO2
+H2SO4+Na2CO3>Na2SO4+H2O+CO2
+2HNO3+Na2CO3>2NaNO3+H2O+CO2
+2HCl+CaCO3>CaCl2+H2O+CO2
+2HCl+BaCO3>BaCl2+H2O+CO2
+2HCl+CuCO3>CuCl2+H2O+CO2
+HCl+NaHCO3>NaCl+H2O+CO2
+HCl+NaOH>NaCl+H2O|h
+HCl+KOH>KCl+H2O|h
+2HCl+Ca(OH)2>CaCl2+2H2O|h
+H2SO4+2NaOH>Na2SO4+2H2O|h
+H2SO4+Ca(OH)2>CaSO4+2H2O|h
+H2SO4+Ba(OH)2>BaSO4+2H2O|h
+HNO3+NaOH>NaNO3+H2O|h
+HCl+NH3.H2O>NH4Cl+H2O|h
+HCl+NH3>NH4Cl
+2HCl+Mg(OH)2>MgCl2+2H2O
+2HCl+Cu(OH)2>CuCl2+2H2O
+3HCl+Fe(OH)3>FeCl3+3H2O
+3HCl+Al(OH)3>AlCl3+3H2O
+H2SO4+Cu(OH)2>CuSO4+2H2O
+2HCl+CuO>CuCl2+H2O|h
+H2SO4+CuO>CuSO4+H2O|h
+6HCl+Fe2O3>2FeCl3+3H2O
+2HCl+MgO>MgCl2+H2O|h
+2HCl+CaO>CaCl2+H2O|h
+H2O+CaO>Ca(OH)2|h
+Zn+2HCl>ZnCl2+H2
+Zn+H2SO4>ZnSO4+H2
+Fe+2HCl>FeCl2+H2
+Fe+H2SO4>FeSO4+H2
+Mg+2HCl>MgCl2+H2|h
+Mg+H2SO4>MgSO4+H2|h
+2Al+6HCl>2AlCl3+3H2|h
+Ca+2H2O>Ca(OH)2+H2|h
+2Na+2H2O>2NaOH+H2|hf
+2K+2H2O>2KOH+H2|hf
+2H2+O2>2H2O|hf
+H2+Cl2>2HCl|hf
+N2+3H2>2NH3|h
+2Na+Cl2>2NaCl|hf
+2Fe+3Cl2>2FeCl3|h
+Cu+Cl2>CuCl2|h
+Cl2+2KI>2KCl+I2
+Cl2+2FeCl2>2FeCl3
+H2S+Cl2>2HCl+S
+2H2S+SO2>3S+2H2O
+2H2S+3O2>2SO2+2H2O|hf
+Fe+CuSO4>FeSO4+Cu
+Zn+CuSO4>ZnSO4+Cu
+Zn+FeSO4>ZnSO4+Fe
+Mg+CuSO4>MgSO4+Cu|h
+2Al+3CuSO4>Al2(SO4)3+3Cu
+Zn+2AgNO3>Zn(NO3)2+2Ag
+Cu+2AgNO3>Cu(NO3)2+2Ag
+Fe+2FeCl3>3FeCl2
+Cu+4HNO3>Cu(NO3)2+2NO2+2H2O
+2NaOH+CuSO4>Cu(OH)2+Na2SO4
+2NaOH+CuCl2>Cu(OH)2+2NaCl
+3NaOH+FeCl3>Fe(OH)3+3NaCl
+2NaOH+MgSO4>Mg(OH)2+Na2SO4
+2NaOH+MgCl2>Mg(OH)2+2NaCl
+3NaOH+AlCl3>Al(OH)3+3NaCl
+2AgNO3+2NaOH>Ag2O+2NaNO3+H2O
+AgNO3+HCl>AgCl+HNO3
+AgNO3+NaCl>AgCl+NaNO3
+AgNO3+KCl>AgCl+KNO3
+2AgNO3+BaCl2>2AgCl+Ba(NO3)2
+2AgNO3+CuCl2>2AgCl+Cu(NO3)2
+BaCl2+H2SO4>BaSO4+2HCl
+BaCl2+Na2SO4>BaSO4+2NaCl
+BaCl2+MgSO4>BaSO4+MgCl2
+BaCl2+CuSO4>BaSO4+CuCl2
+BaCl2+Na2CO3>BaCO3+2NaCl
+Ba(OH)2+CuSO4>BaSO4+Cu(OH)2
+Ba(OH)2+Na2SO4>BaSO4+2NaOH
+Ba(OH)2+Na2CO3>BaCO3+2NaOH
+Ca(OH)2+Na2CO3>CaCO3+2NaOH
+CaCl2+Na2CO3>CaCO3+2NaCl
+Ca(OH)2+CO2>CaCO3+H2O
+Na2CO3+CuSO4>CuCO3+Na2SO4
+Pb(NO3)2+2KI>PbI2+2KNO3
+FeCl3+3NH3.H2O>Fe(OH)3+3NH4Cl
+AlCl3+3NH3.H2O>Al(OH)3+3NH4Cl
+NH3+H2O>NH3.H2O
+NH4Cl+NaOH>NaCl+NH3+H2O|h
+2NH4Cl+Ca(OH)2>CaCl2+2NH3+2H2O|h
+CO2+2NaOH>Na2CO3+H2O
+CaO+CO2>CaCO3|h
+C+O2>CO2|hf
+C+CO2>2CO|h
+2CO+O2>2CO2|hf
+CH4+2O2>CO2+2H2O|hf
+S+O2>SO2|hf
+4P+5O2>2P2O5|hf
+2Mg+O2>2MgO|hf
+2Mg+CO2>2MgO+C|hf
+3Fe+2O2>Fe3O4|hf
+2Cu+O2>2CuO|h
+2Ca+O2>2CaO|h
+C2H5OH+3O2>2CO2+3H2O|hf
+C+2CuO>2Cu+CO2|h
+H2+CuO>Cu+H2O|h
+CO+CuO>Cu+CO2|h
+3CO+Fe2O3>2Fe+3CO2|h
+2H2O2+MnO2>2H2O+O2+MnO2
+2KClO3+MnO2>2KCl+3O2+MnO2|h
+2KMnO4+16HCl>2KCl+2MnCl2+5Cl2+8H2O
+2FeCl3+2KI>2FeCl2+2KCl+I2
+PP+NaOH>PPr
+PP+KOH>PPr
+PP+Ca(OH)2>PPr
+PP+Ba(OH)2>PPr
+PP+NH3.H2O>PPr
+PPr+HCl>PP|h
+PPr+H2SO4>PP|h
+PPr+HNO3>PP|h
+2Li+2H2O>2LiOH+H2|hf
+Ba+2H2O>Ba(OH)2+H2|hf
+Si+O2>SiO2|h
+Na2SiO3+2HCl>2NaCl+SiO2+H2O
+SiO2+2NaOH>Na2SiO3+H2O|h
+4Cr+3O2>2Cr2O3|h
+Ni+2HCl>NiCl2+H2
+Sn+2HCl>SnCl2+H2
+Mn+2HCl>MnCl2+H2
+Ti+O2>TiO2|hf
+Pb+2AgNO3>Pb(NO3)2+2Ag
+Pb(NO3)2+Na2SO4>PbSO4+2NaNO3
+Pb(NO3)2+2NaCl>PbCl2+2NaNO3
+Pb(NO3)2+Na2S>PbS+2NaNO3
+Pb(NO3)2+K2CrO4>PbCrO4+2KNO3
+2K2CrO4+H2SO4>K2Cr2O7+K2SO4+H2O
+K2Cr2O7+2KOH>2K2CrO4+H2O
+Hg+S>HgS
+Fe+S>FeS|h
+Cl2+2KBr>2KCl+Br2
+Br2+2KI>2KBr+I2
+C2H4+Br2>C2H4Br2
+AgNO3+KBr>AgBr+KNO3
+AgNO3+KI>AgI+KNO3
+2AgNO3+Na2S>Ag2S+2NaNO3
+Na2S+2HCl>2NaCl+H2S
+Na2S+CuSO4>CuS+Na2SO4
+Na2S+ZnSO4>ZnS+Na2SO4
+FeS+2HCl>FeCl2+H2S
+ZnS+2HCl>ZnCl2+H2S
+CH3COOH+NaHCO3>CH3COONa+H2O+CO2
+CH3COOH+NaOH>CH3COONa+H2O|h
+3Ca(OH)2+2H3PO4>Ca3(PO4)2+6H2O|h
+FeCl3+3KSCN>Fe(SCN)3+3KCl
+C6H12O6+6O2>6CO2+6H2O|h
+I2+St>StI
+NaClO+2HCl>NaCl+Cl2+H2O
+Ca(NO3)2+Na2CO3>CaCO3+2NaNO3
+Fe2(SO4)3+6NaOH>2Fe(OH)3+3Na2SO4
+Fe+Fe2(SO4)3>3FeSO4
+2KOH+CuSO4>Cu(OH)2+K2SO4
+Lit+HCl>LitR
+Lit+H2SO4>LitR
+Lit+HNO3>LitR
+Lit+CH3COOH>LitR
+Lit+NaOH>LitB
+Lit+KOH>LitB
+Lit+NH3.H2O>LitB
+PP+LiOH>PPr
+2Zn+O2>2ZnO|h
+ZnO+2HCl>ZnCl2+H2O
+ZnSO4+2NaOH>Zn(OH)2+Na2SO4
+Zn(OH)2+2HCl>ZnCl2+2H2O
+4Al+3O2>2Al2O3|hf
+Al2O3+6HCl>2AlCl3+3H2O
+2Na2O2+2CO2>2Na2CO3+O2
+2Na2O2+2H2O>4NaOH+O2|h
+(NH4)2SO4+2NaOH>Na2SO4+2NH3+2H2O
+NH4NO3+NaOH>NaNO3+NH3+H2O
+CaC2+2H2O>Ca(OH)2+C2H2|h
+2C2H2+5O2>4CO2+2H2O|hf
+C2H4+3O2>2CO2+2H2O|hf
+C3H8+5O2>3CO2+4H2O|hf
+CuSO4.5H2O+H2O>CuSO4
+CuO+Cu>Cu2O|h
+Cu2O+H2SO4>CuSO4+Cu+H2O
+CuCO3+Cu(OH)2>Cu2(OH)2CO3
+Cu2(OH)2CO3+4HCl>2CuCl2+3H2O+CO2
+2NO+O2>2NO2
+N2+O2>2NO|hf
+2KMnO4>K2MnO4+MnO2+O2
+2KClO3>2KCl+3O2
+2H2O2>2H2O+O2
+2H2O>2H2+O2
+CaCO3>CaO+CO2
+2NaHCO3>Na2CO3+H2O+CO2
+Cu2(OH)2CO3>2CuO+H2O+CO2
+Cu(OH)2>CuO+H2O
+2Fe(OH)3>Fe2O3+3H2O
+Mg(OH)2>MgO+H2O
+2Ag2O>4Ag+O2
+NH3.H2O>NH3+H2O
+CuCl2>Cu+Cl2
+2NaCl+2H2O>2NaOH+H2+Cl2
+2AgCl>2Ag+Cl2
+2AgBr>2Ag+Br2
+CH4+Cl2>CH3Cl+HCl
+Cl2+H2O>HCl+HClO
+2HClO>2HCl+O2
+2Cl2+2Ca(OH)2>CaCl2+Ca(ClO)2+2H2O
+2NaOH+Cl2>NaCl+NaClO+H2O
+SO2+H2O>H2SO3
+CO2+H2O>H2CO3
+3NO2+H2O>2HNO3+NO
+SO2+Cl2+2H2O>H2SO4+2HCl
+CaCO3+CO2+H2O>Ca(HCO3)2
+Ca(HCO3)2>CaCO3+CO2+H2O
+NaCl+NH3+CO2+H2O>NaHCO3+NH4Cl
+2Cu+O2+CO2+H2O>Cu2(OH)2CO3
+Fe+2HCl>FeCl2+H2
+HClO+HCl>Cl2+H2O
+SO3+H2O>H2SO4
+SO3+2NaOH>Na2SO4+H2O|h
+SO2+2NaOH>Na2SO3+H2O
+Na2SO3+H2SO4>Na2SO4+SO2+H2O
+2SO2+O2>2SO3|h
+N2O5+H2O>2HNO3
+P2O5+3H2O>2H3PO4
+Na2O+H2O>2NaOH|h
+K2O+H2O>2KOH|h
+MgO+H2O>Mg(OH)2
+NaNO2+HCl>NaCl+HNO2
+NaHSO4+NaOH>Na2SO4+H2O|h
+NaHSO4+NaHCO3>Na2SO4+H2O+CO2
+NaHSO4+BaCl2>BaSO4+NaCl+HCl
+KHSO4+KOH>K2SO4+H2O|h
+KHSO4+KHCO3>K2SO4+H2O+CO2
+Ca(HSO4)2+2NaHCO3>CaSO4+Na2SO4+2H2O+2CO2
+Ca(HSO4)2+Na2CO3>CaSO4+Na2SO4+H2O+CO2
+Ca(HSO4)2+Ca(OH)2>2CaSO4+2H2O|h
+HCl+KHCO3>KCl+H2O+CO2
+2KHCO3>K2CO3+H2O+CO2
+CuSO4+5H2O>CuSO4.5H2O
+FeSO4+7H2O>FeSO4.7H2O
+ZnSO4+7H2O>ZnSO4.7H2O
+MgSO4+7H2O>MgSO4.7H2O
+Na2SO4+10H2O>Na2SO4.10H2O
+Na2CO3+10H2O>Na2CO3.10H2O
+Fe2(SO4)3+9H2O>Fe2(SO4)3.9H2O
+CaSO4+2H2O>CaSO4.2H2O
+2CaSO4.H2O+3H2O>2CaSO4.2H2O
+CaSO4.2H2O>CaSO4+2H2O
+FeSO4.7H2O>FeSO4+7H2O
+ZnSO4.7H2O>ZnSO4+7H2O
+MgSO4.7H2O>MgSO4+7H2O
+Na2SO4.10H2O>Na2SO4+10H2O
+Na2CO3.10H2O>Na2CO3+10H2O
+Fe2(SO4)3.9H2O>Fe2(SO4)3+9H2O
+CuSO4.5H2O>CuSO4+5H2O`;
+const F={PP:'酚酞',PPr:'酚酞',Lit:'石蕊',LitR:'石蕊',LitB:'石蕊',St:'淀粉',StI:'淀粉'},SUB='₀₁₂₃₄₅₆₇₈₉';
+const fm=id=>F[id]||id.replace('.','·').replace(/([A-Za-z)])(\d+)/g,(m,a,b)=>a+[...b].map(d=>SUB[d]).join(''));
+const ELEM=/^[A-Z][a-z]?\d*$/;
+const CND={};
+`Fe S 加热
+CuO H2 加热
+CO CuO 加热
+C CuO 高温
+CO Fe2O3 高温
+C CO2 高温
+H2 N2 高温
+Cu O2 加热
+Ca O2 加热
+CO2 CaO 高温
+Cu CuO 高温
+Cl2 Fe 加热
+Cl2 Cu 加热
+KClO3 MnO2 加热
+CO2 Mg 点燃
+N2 O2 通电
+O2 Zn 加热
+O2 Si 加热
+Cr O2 加热
+C6H12O6 O2 点燃
+KMnO4 加热
+KClO3 加热
+H2O2 加热
+H2O 通电
+CaCO3 高温
+NaHCO3 加热
+Cu2(OH)2CO3 加热
+Cu(OH)2 加热
+Fe(OH)3 加热
+Mg(OH)2 加热
+Ag2O 加热
+NH3.H2O 加热
+CuCl2 通电
+H2O NaCl 通电
+AgCl 光照
+AgBr 光照
+CH4 Cl2 光照
+HClO 光照
+O2 SO2 加热
+Ca(HCO3)2 加热
+KHCO3 加热
+CuSO4.5H2O 加热
+FeSO4.7H2O 加热
+ZnSO4.7H2O 加热
+MgSO4.7H2O 加热
+Na2SO4.10H2O 加热
+Na2CO3.10H2O 加热
+Fe2(SO4)3.9H2O 加热
+CaSO4.2H2O 加热
+`.split('\n').forEach(l=>{const a=l.split(' '),c=a.pop();CND[a.sort().join('|')]=c});
+const RL=[],RM={};
+RULES.split('\n').forEach(l=>{
+  const[eq,fl='']=l.split('|'),[a,b]=eq.split('>');
+  const pt=s=>s.split('+').map(t=>{const m=t.match(/^(\d*)(.+)$/);return[+(m[1]||1),m[2]]});
+  const L=pt(a),Rr=pt(b);
+  if(![...L,...Rr].every(x=>SP[x[1]])||L.length>4)return;
+  const lid=L.map(x=>x[1]),cnd=CND[[...lid].sort().join('|')]||(fl.includes('f')&&lid.some(x=>x==='O2'||x==='Cl2')?'点燃':'');
+  const lq=L.some(x=>SP[x[1]].st==='l');
+  const txt=(n,id,arrow)=>(n>1?n:'')+fm(id)+arrow;
+  const eqs=L.map(x=>txt(x[0],x[1],'')).join(' + ')+(cnd?' —'+cnd+'→ ':' → ')+Rr.map(x=>{const s=SP[x[1]];let ar='';
+    if(!lid.includes(x[1])){if(s.st==='g')ar='↑';else if(s.st==='s'&&lq&&!ELEM.test(x[1]))ar='↓'}
+    return txt(x[0],x[1],ar)}).join(' + ');
+  const tags=[];
+  Rr.forEach(x=>{const s=SP[x[1]];if(lid.includes(x[1])||x[1]==='H2O')return;
+    if(s.st==='g')tags.push('产生'+s.cn+'气体');
+    else if(s.st==='s')tags.push(lq&&ELEM.test(x[1])?'析出'+s.cn:lq?'生成'+s.cn+'沉淀':'生成'+s.cn)});
+  if(L.some(x=>SP[x[1]].st==='s'&&!ELEM.test(x[1]))&&!Rr.some(x=>SP[x[1]].st==='s')&&lq)tags.push('固体溶解');
+  if(fl.includes('h'))tags.push('放热');
+  if(fl.includes('f'))tags.push('剧烈燃烧');
+  RM[[...lid].sort().join('|')]=RL.length;
+  RL.push({c:cnd,eq:eqs,L:lid,P:Rr,h:fl.includes('h'),f:fl.includes('f'),tags});
+});
+let found=new Set();
+try{found=new Set(JSON.parse(localStorage.getItem('chem-found2')||'[]'))}catch(e){}
+
+
+// ===== 界面与交互（真实器皿版）=====
+
+// ===== 器材目录 =====
+const APP={
+ beaker:{n:'烧杯',w:76,h:84,vessel:1,cap:12,heat:1,d:'盛放和混合液体，可以加热（加热时通常垫上石棉网）。'},
+ tube:{n:'试管',w:44,h:110,vessel:1,cap:6,heat:1,d:'少量药品的反应容器，可直接在酒精灯上加热，用试管夹夹持。'},
+ flask:{n:'锥形瓶',w:80,h:88,vessel:1,cap:14,heat:1,d:'底部宽、瓶口窄，便于振荡混合，常用于滴定和反应。'},
+ dish:{n:'蒸发皿',w:90,h:44,vessel:1,cap:10,heat:1,d:'用于蒸发溶液、浓缩结晶，可以直接加热。'},
+ jar:{n:'集气瓶',w:50,h:92,vessel:1,cap:4,heat:0,d:'收集、储存气体，瓶口可以盖上玻璃片。不能加热。'},
+ cyl:{n:'量筒',w:44,h:110,vessel:1,cap:10,heat:0,d:'粗略量取液体的体积，不能加热，也不作反应容器。'},
+ trough:{n:'水槽',w:130,h:60,vessel:1,cap:20,heat:0,d:'盛水，用于排水法收集气体。'},
+ pool:{n:'燃烧池',w:110,h:50,vessel:1,cap:8,heat:0,d:'承接燃烧的物质，安全地进行燃烧实验。点燃后可以发生燃烧反应。'},
+ spoon:{n:'燃烧匙',w:70,h:40,vessel:1,cap:3,heat:0,d:'盛放少量固体，放在火焰上燃烧，常用于硫、磷等物质的燃烧实验。'},
+ sep:{n:'分液漏斗',w:56,h:86,vessel:0,cap:12,heat:0,d:'装入液体后，旋开活塞可以逐滴或一次放出，用于分离或控制加料。'},
+ lamp:{n:'酒精灯',w:50,h:80,heater:1,d:'用外焰加热容器。点击可以点燃或熄灭。'},
+ blast:{n:'喷灯',w:50,h:80,heater:1,d:'火焰温度比酒精灯更高，能满足高温条件。点击可以点燃或熄灭。'},
+ match:{n:'火柴',w:70,h:14,d:'用于点燃酒精灯或燃烧池，拖到火源附近即可。'},
+ clamp:{n:'试管夹',w:62,h:30,d:'夹持试管，加热时用来固定试管。拖到试管上会自动夹住。'},
+ bat:{n:'电池',w:60,h:40,d:'提供电源，用于通电条件的实验。拖到容器旁边会自动接上。'},
+ sun:{n:'阳光灯',w:56,h:56,d:'提供光照条件，使感光类物质发生反应。靠近容器即可。'},
+ stand:{n:'铁架台',w:40,h:110,d:'固定和支撑仪器，比如夹住漏斗或试管夹。'},
+ tripod:{n:'三脚架',w:70,h:60,d:'架在酒精灯上方，用来支撑石棉网和容器。'},
+ gauze:{n:'石棉网',w:80,h:80,d:'放在三脚架上，使受热均匀，防止烧杯等玻璃容器因局部受热而炸裂。'},
+ pipe:{n:'玻璃导管',w:90,h:30,d:'连接气体发生与收集的装置，引导气体流动。'},
+ pipeholder:{n:'导管架',w:40,h:50,d:'固定导管和其他仪器，使装置稳定。'},
+ rod:{n:'玻璃棒',w:90,h:12,d:'搅拌溶液，或引流液体到容器中。'},
+ dropper:{n:'胶头滴管',w:16,h:70,d:'靠近已打开瓶盖的液体试剂瓶会自动吸入一份，拖到容器上即可逐滴滴加。一次只能装一种液体。'},
+ spat:{n:'药匙',w:70,h:16,d:'取用粉末状或小颗粒固体药品。'},
+ mortar:{n:'研钵',w:70,h:50,d:'研磨固体药品，使其变成粉末。'},
+ funnel:{n:'漏斗',w:60,h:60,d:'过滤液体，或向小口容器中注入液体。'},
+ wash:{n:'洗气瓶',w:46,h:80,d:'装入洗液，使气体通过以除去杂质。'}
+};
+const KIND_ORDER=['beaker','tube','flask','dish','jar','cyl','trough','pool','spoon','sep','lamp','blast','match','clamp','bat','sun','stand','tripod','gauze','pipe','pipeholder','rod','dropper','spat','mortar','funnel','wash'];
+const VES=KIND_ORDER.filter(k=>APP[k].vessel);
+const LIT=['lamp','blast','pool','spoon'];
+
+// ===== 界面与交互 =====
+const st=$('#stage'),shelf=$('#shelf'),row=$('#row');
+let SW=0,SH=0,bt;
+new ResizeObserver(()=>{SW=st.clientWidth;SH=st.clientHeight}).observe(st);
+const RLS=[...RL].sort((a,b)=>b.L.length-a.L.length);
+const HINT={加热:'把酒精灯放在容器下面',高温:'把喷灯放在容器下面',点燃:'用火柴点燃，或把容器放在火焰旁',通电:'把电池接到容器旁边',光照:'把阳光灯靠近容器'};
+const ITEMS=[];
+const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shelfTop=()=>shelf.getBoundingClientRect().top;
+const cen=o=>[o.x+o.w/2,o.y+o.h/2];
+const near=(a,b,r)=>{const p=cen(a),q=cen(b);return Math.hypot(p[0]-q[0],p[1]-q[1])<r};
+const dimsOf=o=>o.kind==='reagent'?(SP[o.sub].st==='l'?[56,76]:SP[o.sub].st==='s'?[62,62]:[60,66]):[APP[o.kind].w,APP[o.kind].h];
+const liqCol=o=>o.c.length?SP[o.c[o.c.length-1]].col:'none';
+const CAPC='#2b3038';
+const DEFS='<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#dfeef5" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity=".8"/></linearGradient><linearGradient id="mt" x1="0" x2="1"><stop offset="0" stop-color="#8f98a2"/><stop offset=".5" stop-color="#eef2f5"/><stop offset="1" stop-color="#737d88"/></linearGradient><linearGradient id="bk" x1="0" x2="1"><stop offset="0" stop-color="#3a3f46"/><stop offset=".5" stop-color="#6a7078"/><stop offset="1" stop-color="#2a2e34"/></linearGradient><linearGradient id="wd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d9a86a"/><stop offset="1" stop-color="#a86f36"/></linearGradient></defs></svg>';
+document.body.insertAdjacentHTML('afterbegin',DEFS);
+
+// ---- 试剂 ----
+function reagentSVG(o){
+  const s=SP[o.sub],col=s.col,t=fm(o.sub),fs=t.length>7?7.5:9;
+  if(s.st==='g')return `<svg viewBox="0 0 60 66"><ellipse cx="30" cy="28" rx="24" ry="26" fill="${col}" fill-opacity=".6" stroke="#556" stroke-width="1.5"/><ellipse cx="22" cy="18" rx="5" ry="8" fill="#fff" fill-opacity=".45"/><rect x="26" y="52" width="8" height="10" fill="#555"/><rect x="${o.open?20:24}" y="${o.open?60:62}" width="${o.open?20:12}" height="4" rx="1" fill="#888"/><rect x="13" y="36" width="34" height="14" rx="2" fill="#fff" fill-opacity=".85"/><text x="30" y="46" text-anchor="middle" font-family="Cambria,serif" font-size="${fs}" font-weight="700" fill="#222">${t}</text></svg>`;
+  if(s.st==='s')return `<svg viewBox="0 0 62 62"><g transform="${o.open?'translate(14,-16) rotate(-25 31 10)':''}"><rect x="6" y="4" width="50" height="12" rx="3" fill="${CAPC}"/></g><rect x="8" y="16" width="46" height="42" rx="6" fill="url(#gl)" stroke="#556" stroke-width="1.5"/><rect x="10" y="36" width="42" height="20" rx="4" fill="${col}"/><rect x="14" y="26" width="34" height="14" rx="2" fill="#f7f4ea" stroke="#999"/><text x="31" y="36" text-anchor="middle" font-family="Cambria,serif" font-size="${fs}" font-weight="700" fill="#222">${t}</text></svg>`;
+  return `<svg viewBox="0 0 56 76"><g transform="${o.open?'translate(-10,-16) rotate(-30 28 8)':''}"><rect x="18" y="2" width="20" height="10" rx="2" fill="${CAPC}"/></g>${o.open?'<rect x="20" y="12" width="16" height="3" fill="#333"/>':''}<rect x="6" y="12" width="44" height="62" rx="8" fill="url(#gl)" stroke="#556" stroke-width="1.5"/><rect x="8" y="28" width="40" height="44" rx="6" fill="${col}" fill-opacity=".9"/><rect x="12" y="38" width="32" height="20" rx="2" fill="#f7f4ea" stroke="#999"/><text x="28" y="51" text-anchor="middle" font-family="Cambria,serif" font-size="${fs}" font-weight="700" fill="#222">${t}</text></svg>`;
+}
+
+// ---- 容器 ----
+function vesselSVG(o){
+  const n=o.c.length,col=liqCol(o),op=n?.85:0;
+  const lv=(f,bot)=>bot-f*(bot-10);
+  switch(o.kind){
+  case 'beaker':{const top=82-Math.min(.85,.12+.09*n)*72;return `<svg viewBox="0 0 76 84"><rect x="12" y="${top}" width="52" height="${82-top}" fill="${col}" fill-opacity="${op}"/><path d="M6 6H70L64 82H12Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="2" stroke-linejoin="round"/><path d="M4 6H72" stroke="#4a5a66" stroke-width="2.5"/><path d="M14 40V76M18 44V76" stroke="#fff" stroke-opacity=".5" stroke-width="2"/></svg>`;}
+  case 'tube':{const top=104-Math.min(.6,.1+.08*n)*96;return `<svg viewBox="0 0 44 110"><rect x="6" y="${top}" width="32" height="${104-top}" fill="${col}" fill-opacity="${op}"/><path d="M4 2H40V84Q40 106 22 106Q4 106 4 84Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="2"/><path d="M10 14V70" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`;}
+  case 'flask':{const top=86-Math.min(.6,.12+.08*n)*56;return `<svg viewBox="0 0 80 88"><path d="M10 ${top}H70L74 80Q76 86 66 86H14Q4 86 6 80Z" fill="${col}" fill-opacity="${op}"/><path d="M30 4H50V30L72 78Q76 86 66 86H14Q4 86 8 78L30 30Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="2" stroke-linejoin="round"/><path d="M28 4H52" stroke="#4a5a66" stroke-width="2.5"/></svg>`;}
+  case 'dish':{const top=36-Math.min(.7,.2+.1*n)*24;return `<svg viewBox="0 0 90 44"><rect x="8" y="${top}" width="74" height="${36-top}" fill="${col}" fill-opacity="${op}"/><path d="M4 10H86Q88 10 88 14Q88 40 60 40H30Q2 40 2 14Q2 10 4 10Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="2"/></svg>`;}
+  case 'jar':return `<svg viewBox="0 0 50 92"><rect x="8" y="10" width="34" height="74" rx="6" fill="${col}" fill-opacity="${n?.28:0}"/><path d="M8 10H42V84Q42 92 34 92H16Q8 92 8 84Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="2"/><rect x="3" y="3" width="44" height="6" rx="2" fill="#dfeaf0" stroke="#4a5a66" stroke-width="1.5"/></svg>`;
+  case 'cyl':{const top=104-Math.min(.9,.1+.1*n)*96;return `<svg viewBox="0 0 44 110"><rect x="12" y="${top}" width="20" height="${104-top}" fill="${col}" fill-opacity="${op}"/><path d="M8 2H36V106H8Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="2"/><path d="M8 26H16M8 50H16M8 74H16M8 98H16" stroke="#4a5a66" stroke-width="1.5"/></svg>`;}
+  case 'trough':return `<svg viewBox="0 0 130 60"><rect x="8" y="16" width="114" height="40" fill="#7db8e8" fill-opacity="${n?.55:.35}"/><rect x="8" y="16" width="114" height="40" fill="${col}" fill-opacity="${n?.35:0}"/><path d="M4 12H126V58H4Z" fill="none" stroke="#4a5a66" stroke-width="3" stroke-linejoin="round"/><path d="M4 12H126" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`;
+  case 'pool':return `<svg viewBox="0 0 110 50"><path d="M4 10H106Q108 10 108 14V36Q108 46 98 46H12Q2 46 2 36V14Q2 10 4 10Z" fill="url(#bk)" stroke="#2a2e34" stroke-width="2"/><rect x="8" y="16" width="94" height="26" rx="6" fill="${col}" fill-opacity="${n?.75:0}"/>${o.lit?'<g class="fl" transform="translate(55,-2)"><path d="M0 0C-10-10-4-22 0-30C4-22 10-10 0 0Z" fill="#f08a45"/><path d="M0 -4C-4-10-2-14 0-18C2-14 4-10 0-4Z" fill="#ffe08a"/></g>':''}</svg>`;
+  case 'spoon':return `<svg viewBox="0 0 70 40"><path d="M62 14L70 10" stroke="url(#mt)" stroke-width="3" stroke-linecap="round"/><path d="M8 14Q8 32 35 32Q62 32 62 14Z" fill="url(#mt)" stroke="#4a5a66" stroke-width="1.5"/><ellipse cx="35" cy="14" rx="27" ry="6" fill="${col}" fill-opacity="${n?.9:0}"/>${o.lit?'<g class="fl" transform="translate(35,8)"><path d="M0 0C-7-7-3-13 0-18C3-13 7-7 0 0Z" fill="#f08a45"/></g>':''}</svg>`;
+  }
+  return '';
+}
+function lampSVG(o){
+  const bl=o.kind==='blast',body=bl?'#4a90e8':'#e9eef2';
+  const fl=o.lit?`<g class="fl"><path d="M25-22C15-12 18-4 25-2C32-4 35-12 25-22Z" fill="${bl?'#7fc4ff':'#ffb43c'}"/></g>`:'';
+  return `<svg viewBox="0 -26 50 106">${fl}<rect x="18" y="0" width="14" height="10" fill="#444"/><rect x="10" y="12" width="30" height="52" rx="6" fill="${body}" stroke="#4a5a66" stroke-width="1.6"/><rect x="10" y="32" width="30" height="16" fill="${bl?'#2a5ea8':'#f08a45'}" fill-opacity=".8"/><rect x="10" y="12" width="30" height="8" rx="4" fill="#fff" fill-opacity=".35"/></svg>`;
+}
+// ---- 其他器材（图形 + 小工具）----
+function toolSVG(k,o){
+  switch(k){
+  case 'sep':{const n=o.c.length,col=liqCol(o);return `<svg viewBox="0 0 56 86"><path d="M10 22H46L46 54H10Z" fill="${n?col:'none'}" fill-opacity=".6"/><path d="M4 4H52L34 50V62H22V50Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="2" stroke-linejoin="round"/><path d="M4 4H52" stroke="#4a5a66" stroke-width="2.5"/><path d="M28 6V0" stroke="#4a5a66" stroke-width="3"/><rect x="22" y="62" width="12" height="12" rx="2" fill="${o.open?'#7db8e8':'#666'}" stroke="#333"/><path d="M28 74V86" stroke="#4a5a66" stroke-width="2" stroke-dasharray="${o.open?'2 3':'0'}"/></svg>`;}
+  case 'match':return `<svg viewBox="0 0 70 14"><rect x="10" y="5" width="58" height="5" rx="2" fill="#e8c27a"/><circle cx="8" cy="7.5" r="6" fill="${o.lit?'#ffb43c':'#c8201e'}"/></svg>`;
+  case 'clamp':return `<svg viewBox="0 0 62 30"><path d="M2 15H40" stroke="url(#mt)" stroke-width="5" stroke-linecap="round"/><path d="M40 6Q56 6 56 15Q56 24 40 24" fill="none" stroke="url(#mt)" stroke-width="4" stroke-linecap="round"/><rect x="0" y="10" width="6" height="10" rx="2" fill="#333"/></svg>`;
+  case 'bat':return `<svg viewBox="0 0 60 40"><rect x="4" y="8" width="50" height="26" rx="4" fill="#f6c23a" stroke="#4a5a66" stroke-width="1.5"/><rect x="54" y="15" width="4" height="12" fill="#444"/><text x="14" y="26" font-size="11" font-weight="700" fill="#333">+ −</text></svg>`;
+  case 'sun':return `<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="12" fill="#f6c23a"/><g stroke="#f6c23a" stroke-width="3" stroke-linecap="round"><path d="M28 4v6M28 46v6M4 28h6M46 28h6M11 11l4 4M41 41l4 4M45 11l-4 4M15 41l-4 4"/></g></svg>`;
+  case 'stand':return `<svg viewBox="0 0 40 110"><rect x="4" y="100" width="32" height="6" rx="2" fill="url(#bk)"/><rect x="17" y="8" width="5" height="94" fill="url(#mt)"/><rect x="17" y="30" width="18" height="4" fill="url(#mt)"/><path d="M30 26V38" stroke="#333" stroke-width="2"/></svg>`;
+  case 'tripod':return `<svg viewBox="0 0 70 60"><path d="M6 12H64" stroke="url(#mt)" stroke-width="3"/><path d="M14 12L34 58M56 12L36 58M35 14V58" stroke="url(#mt)" stroke-width="3" stroke-linecap="round"/><circle cx="35" cy="12" r="3" fill="#333"/></svg>`;
+  case 'gauze':return `<svg viewBox="0 0 80 80"><rect x="4" y="4" width="72" height="72" rx="5" fill="#c9bfa8" stroke="#7d6f58" stroke-width="2"/><path d="M4 16H76M4 28H76M4 40H76M4 52H76M4 64H76M16 4V76M28 4V76M40 4V76M52 4V76M64 4V76" stroke="#8c7f66" stroke-width="1.2" stroke-opacity=".8"/></svg>`;
+  case 'pipe':return `<svg viewBox="0 0 90 30"><path d="M4 22H58Q80 22 84 6" fill="none" stroke="#4a5a66" stroke-width="11" stroke-linecap="round"/><path d="M4 22H58Q80 22 84 6" fill="none" stroke="url(#gl)" stroke-width="7" stroke-linecap="round"/></svg>`;
+  case 'pipeholder':return `<svg viewBox="0 0 40 50"><rect x="6" y="44" width="28" height="5" rx="2" fill="url(#bk)"/><rect x="17" y="2" width="6" height="44" fill="url(#mt)"/><path d="M8 18H32" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M14 18V24" stroke="#333" stroke-width="2"/></svg>`;
+  case 'rod':return `<svg viewBox="0 0 90 12"><rect x="2" y="2" width="86" height="8" rx="4" fill="url(#gl)" stroke="#4a5a66" stroke-width="1.5"/></svg>`;
+  case 'dropper':{const f=o.c.length?SP[o.c[0]].col:'none';return `<svg viewBox="0 0 16 70"><path d="M8 0C4 0 2 6 2 12C2 18 4 20 4 20H12C12 20 14 18 14 12C14 6 12 0 8 0Z" fill="#c94a58" stroke="#333" stroke-width="1"/><path d="M3.5 14C3.5 17 4 20 8 20C12 20 12.5 17 12.5 14Z" fill="${f}" fill-opacity=".9"/><rect x="5" y="20" width="6" height="34" fill="url(#gl)" stroke="#4a5a66" stroke-width="1"/><rect x="5" y="36" width="6" height="18" fill="${f}" fill-opacity="${o.c.length?.6:0}"/><path d="M6 54L8 68L10 54Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="1"/></svg>`;}
+  case 'spat':return `<svg viewBox="0 0 70 16"><rect x="2" y="6" width="36" height="4" rx="2" fill="url(#mt)"/><path d="M38 3Q60 2 68 8Q60 14 38 13Z" fill="url(#mt)" stroke="#4a5a66" stroke-width="1"/></svg>`;
+  case 'mortar':return `<svg viewBox="0 0 70 50"><path d="M4 10H66Q66 46 35 46Q4 46 4 10Z" fill="#e9e6df" stroke="#7d6f58" stroke-width="2"/><path d="M4 10H66" stroke="#7d6f58" stroke-width="2"/><path d="M50 2L30 30" stroke="url(#wd)" stroke-width="5" stroke-linecap="round"/></svg>`;
+  case 'funnel':return `<svg viewBox="0 0 60 60"><path d="M4 6H56L34 40V56H26V40Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="2" stroke-linejoin="round"/><path d="M8 8L30 34L52 8" fill="none" stroke="#c9b48a" stroke-width="1.5"/></svg>`;
+  case 'wash':return `<svg viewBox="0 0 46 80"><path d="M10 8H36V16L42 30V72Q42 78 36 78H10Q4 78 4 72V30L10 16Z" fill="url(#gl)" stroke="#4a5a66" stroke-width="2" stroke-linejoin="round"/><path d="M18 4H28V8H18Z" fill="#4a5a66"/><path d="M14 34V60M32 34V60" stroke="#4a5a66" stroke-width="1.5"/></svg>`;
+  }
+  return '';
+}
+function svgFor(o){
+  if(o.kind==='reagent')return reagentSVG(o);
+  if(VES.includes(o.kind))return vesselSVG(o);
+  if(o.kind==='lamp'||o.kind==='blast')return lampSVG(o);
+  return toolSVG(o.kind,o);
+}
+
+// ---- 物品管理 ----
+function place(o){
+  o.el.style.left=o.x+'px';o.el.style.top=o.y+'px';
+  (o.followers||[]).forEach(f=>{f.x=o.x+f.dx;f.y=o.y+f.dy;place(f)});
+}
+function detach(f){
+  if(f.follow){f.follow.followers=(f.follow.followers||[]).filter(x=>x!==f);f.follow=null}
+}
+function attach(f,v,dx,dy){
+  detach(f);f.follow=v;f.dx=dx;f.dy=dy;(v.followers=v.followers||[]).push(f);
+}
+function render(o){
+  const showLab=(VES.includes(o.kind)||o.kind==='sep')&&o.c.length;
+  o.el.innerHTML=svgFor(o)+(showLab?`<div class="lab">${[...new Set(o.c)].map(fm).join(' ')}</div>`:'');
+}
+function spawn(kind,sub,x,y){
+  const hn=$('#hint');if(hn)hn.remove();
+  if(ITEMS.length>=40)removeItem(ITEMS[0]);
+  const o={kind,sub,c:[],open:false,lit:false,clamp:null,attached:null};
+  [o.w,o.h]=dimsOf(o);
+  o.x=clampN(x,0,SW-o.w);o.y=clampN(y,0,SH-o.h);
+  o.el=document.createElement('div');o.el.className='item';
+  o.el.style.width=o.w+'px';o.el.style.height=o.h+'px';
+  o.el.onpointerdown=e=>{e.preventDefault();const r=st.getBoundingClientRect();startDrag(o,e,e.clientX-r.left-o.x,e.clientY-r.top-o.y,false)};
+  st.append(o.el);ITEMS.push(o);render(o);place(o);return o;
+}
+function removeItem(o){
+  const i=ITEMS.indexOf(o);if(i>=0)ITEMS.splice(i,1);
+  detach(o);(o.followers||[]).forEach(f=>f.follow=null);
+  o.el.remove();
+}
+function startDrag(o,e,offX,offY,fresh){
+  const px=o.x,py=o.y,sx=e.clientX,sy=e.clientY;
+  let moved=fresh;
+  o.el.classList.add('drag');
+  const mv=ev=>{
+    if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>6)moved=true;
+    if(!moved)return;
+    detach(o);
+    const r=st.getBoundingClientRect();
+    o.x=clampN(ev.clientX-r.left-offX,0,SW-o.w);o.y=clampN(ev.clientY-r.top-offY,0,SH-o.h);place(o);
+    shelf.classList.toggle('del',ev.clientY>shelfTop());
+  };
+  const up=ev=>{
+    removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    o.el.classList.remove('drag');shelf.classList.remove('del');
+    if(!moved){tap(o);return}
+    if(ev.clientY>shelfTop()){removeItem(o);checkAll();return}
+    drop(o,px,py);
+  };
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+}
+function tap(o){
+  if(o.kind==='reagent'){
+    o.open=!o.open;render(o);
+    const s=SP[o.sub].st;
+    say('<b>'+fm(o.sub)+'</b>'+(s==='g'?(o.open?'：阀门已打开，拖到容器上放气':'：阀门已关闭'):(o.open?'：瓶盖已打开，拖到容器上倒入':'：瓶盖已盖好')));
+  }else if(o.kind==='sep'){
+    o.open=!o.open;render(o);say('<b>分液漏斗</b>'+(o.open?'：活塞已打开，拖到容器上可以放出液体':'：活塞已关闭'));
+  }else if(LIT.includes(o.kind)){
+    o.lit=!o.lit;render(o);say(APP[o.kind].n+(o.lit?'已点燃':'已熄灭'));checkAll();
+  }else{
+    say('<b>'+APP[o.kind].n+'</b>：'+APP[o.kind].d);
+  }
+}
+const vesselAt=(o,types=VES)=>ITEMS.find(v=>types.includes(v.kind)&&near(o,v,70));
+function drop(o,px,py){
+  if(o.kind==='reagent'){
+    const v=vesselAt(o);
+    if(o.open&&v)pour(o,v);
+    const f=ITEMS.find(x=>x.kind==='sep'&&near(o,x,70));
+    if(o.open&&f&&!v)loadFunnel(o,f);
+    place(o);
+  }else if(o.kind==='sep'){
+    const v=o.open?vesselAt(o):null;
+    if(v&&o.c.length){
+      if(v.c.length+o.c.length>APP[v.kind].cap)say(APP[v.kind].n+'装不下这么多');
+      else{o.c.forEach(id=>v.c.push(id));o.c=[];render(o);checkVessel(v,'液体已放入'+APP[v.kind].n,true)}
+    }
+  }else if(o.kind==='dropper'){
+    if(!o.c.length){
+      const b=ITEMS.find(x=>x.kind==='reagent'&&x.open&&SP[x.sub].st==='l'&&near(o,x,80));
+      if(b){o.c=[b.sub];o.x=b.x+b.w/2-o.w/2;o.y=b.y-o.h+10;place(o);say('胶头滴管吸入了 <b>'+fm(b.sub)+'</b>，拖到容器上即可滴加')}
+      else say('胶头滴管要靠近已打开瓶盖的液体试剂瓶，才能吸取');
+    }else{
+      const v=vesselAt(o);
+      if(v){const id=o.c[0];o.c=[];pour({sub:id},v)}
+      else say('拖到烧杯或试管等容器上，即可滴加');
+    }
+    render(o);
+  }else if(o.kind==='clamp'){
+    const t=vesselAt(o,['tube']);
+    if(t){attach(o,t,-o.w+8,30);place(o)}
+  }else if(o.kind==='lamp'||o.kind==='blast'){
+    const v=vesselAt(o);
+    if(v&&APP[v.kind].heat){attach(o,v,v.w/2-o.w/2,v.h-8);place(o)}
+  }else if(o.kind==='bat'){
+    const v=vesselAt(o);
+    if(v){attach(o,v,v.w-10,20);place(o)}
+  }else if(o.kind==='match'){
+    const t=ITEMS.find(x=>['lamp','blast','pool','spoon'].includes(x.kind)&&!x.lit&&near(o,x,90));
+    if(t){t.lit=true;render(t);say('火柴点燃了'+APP[t.kind].n);removeItem(o)}
+  }
+  checkAll();
+}
+function loadFunnel(o,f){
+  if(f.c.length>=APP.sep.cap){say('分液漏斗已经装满了');return}
+  f.c.push(o.sub);render(f);say('已把 <b>'+fm(o.sub)+'</b> 装入分液漏斗，打开活塞后拖到容器上即可放出');
+}
+function pour(o,v){
+  if(v.c.length>=APP[v.kind].cap){say(APP[v.kind].n+'已经装满了');return}
+  v.c.push(o.sub);render(v);
+  v.el.classList.add('pour');setTimeout(()=>v.el.classList.remove('pour'),400);
+  checkVessel(v,'已加入 <b>'+fm(o.sub)+'</b>',true);
+}
+
+// ---- 条件与反应 ----
+function condOf(v){
+  const s=new Set();
+  for(const h of ITEMS){
+    if((h.kind==='lamp'||h.kind==='blast')&&h.lit&&near(h,v,130)){if(APP[v.kind].heat){s.add('加热');s.add('点燃')}if(h.kind==='blast'&&APP[v.kind].heat)s.add('高温')}
+    if(h.kind==='bat'&&near(h,v,110))s.add('通电');
+    if(h.kind==='sun'&&near(h,v,130))s.add('光照');
+  }
+  if(LIT.includes(v.kind)&&v.lit)s.add('点燃');
+  return s;
+}
+function bubbles(v,gases){
+  gases.forEach((id,i)=>{const d=document.createElement('div');d.className='bub';
+    d.style.background=SP[id].col;d.textContent=fm(id);
+    d.style.left=(v.x+v.w/2+(i-gases.length/2)*26)+'px';d.style.top=v.y+'px';
+    st.append(d);setTimeout(()=>d.remove(),1400)});
+}
+function checkVessel(v,note,showMiss){
+  if(!VES.includes(v.kind))return;
+  const conds=condOf(v),fired=[],gases=[],made=new Set();
+  for(let g=0;g<8;g++){
+    let hit=null;
+    for(const r of RLS){
+      if(r.c&&!conds.has(r.c))continue;
+      const pIds=r.P.map(x=>x[1]);
+      if(!r.L.every(id=>v.c.includes(id)&&(!made.has(id)||pIds.includes(id))))continue;
+      const cont=[...v.c];
+      r.L.forEach(id=>{if(!pIds.includes(id))cont.splice(cont.indexOf(id),1)});
+      r.P.forEach(([,id])=>{if(r.L.includes(id))return;if(SP[id].st==='g')gases.push(id);else{cont.push(id);made.add(id)}});
+      v.c=cont;hit=r;break;
+    }
+    if(!hit)break;
+    fired.push(hit);
+  }
+  if(fired.length){
+    fired.forEach(r=>found.add(RL.indexOf(r)));
+    try{localStorage.setItem('chem-found2',JSON.stringify([...found]))}catch(e){}
+    say(fired.slice(-3).map(r=>'<div class="eq">'+r.eq+'</div><em>'+r.tags.join(' · ')+'</em>').join(''));
+    bubbles(v,gases);
+    v.el.classList.add('boil');setTimeout(()=>v.el.classList.remove('boil'),700);
+  }else if(showMiss){
+    const miss=RLS.find(r=>r.c&&!conds.has(r.c)&&r.L.every(id=>v.c.includes(id)));
+    if(miss)say('需要条件：<em>'+miss.c+'</em>，'+HINT[miss.c]+'。');
+    else if(note)say(note);
+  }
+  render(v);
+  prog();
+}
+function checkAll(){ITEMS.filter(x=>VES.includes(x.kind)).forEach(v=>checkVessel(v))}
+function say(h){const b=$('#banner');b.innerHTML=h;b.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),6500)}
+
+// ---- 试剂架 ----
+let tab='l',q='';
+const TABS=[['l','液体'],['s','固体'],['g','气体'],['v','容器'],['i','仪器']];
+const VLIST=['beaker','tube','flask','dish','jar','cyl','trough','pool','spoon','sep'];
+const ILIST=['lamp','blast','match','clamp','bat','sun','stand','tripod','gauze','pipe','pipeholder','rod','dropper','spat','mortar','funnel','wash'];
+function miniDown(it,m){
+  m.onpointerdown=e=>{
+    const sx=e.clientX,sy=e.clientY;let done=false;
+    const cl=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',upf);removeEventListener('pointercancel',cl)};
+    const mv=ev=>{if(done)return;if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>10){
+      done=true;cl();const r=st.getBoundingClientRect();
+      const o=spawn(it.k,it.sub,ev.clientX-r.left-30,ev.clientY-r.top-30);startDrag(o,ev,o.w/2,o.h/2,true)}};
+    const upf=()=>{cl();if(!done)spawn(it.k,it.sub,40+Math.random()*(SW-160),40+Math.random()*(SH-160))};
+    addEventListener('pointermove',mv);addEventListener('pointerup',upf);addEventListener('pointercancel',cl);
+  };
+}
+function shelfUI(){
+  $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-k="${k}" class="${!q&&k===tab?'on':''}">${n}</button>`).join('');
+  row.innerHTML='';row.scrollLeft=0;
+  let items;
+  if(q)items=Object.keys(SP).filter(id=>SP[id].st!=='c'&&(id+SP[id].cn+fm(id)).toLowerCase().replace(/\s/g,'').includes(q)).map(id=>({k:'reagent',sub:id}));
+  else if(tab==='v')items=VLIST.map(k=>({k,sub:null}));
+  else if(tab==='i')items=ILIST.map(k=>({k,sub:null}));
+  else items=Object.keys(SP).filter(id=>SP[id].st===tab).map(id=>({k:'reagent',sub:id}));
+  items.forEach(it=>{
+    const m=document.createElement('div');m.className='mini';
+    m.innerHTML=svgFor({kind:it.k,sub:it.sub,c:[],open:false,lit:false})+'<small>'+(it.k==='reagent'?fm(it.sub):APP[it.k].n)+'</small>';
+    row.append(m);miniDown(it,m);
+  });
+  if(q&&!items.length)row.innerHTML='<div class="none">没有找到“'+q+'”</div>';
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.k;q='';$('#q').value='';shelfUI()}};
+$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase().replace(/\s+/g,'');shelfUI()};
+function prog(){$('#prog').textContent='已发现 '+found.size+' / '+RL.length+' 种反应';}
+$('#clr').onclick=()=>{ITEMS.slice().forEach(removeItem);$('#banner').classList.remove('on')};
+function openDex(){
+  $('#dh').textContent='反应图鉴 '+found.size+' / '+RL.length;
+  $('#dl').innerHTML=[...found].sort((a,b)=>a-b).map(i=>'<p>'+RL[i].eq+'</p>').join('')||'<p>还没有发现，去试试吧。</p>';
+  $('#dexp').hidden=false}
+$('#dex').onclick=openDex;
+$('#apx').onclick=()=>{
+  $('#dh').textContent='器材图鉴 · 共 '+KIND_ORDER.length+' 种';
+  $('#dl').innerHTML=KIND_ORDER.map(k=>{const a=APP[k];
+    const tag=a.vessel?'容器':a.heater?'热源':'器材';
+    return `<div class="ap"><div class="apic">${svgFor({kind:k,c:[],open:false,lit:false})}</div><div><b>${a.n}</b> <em>${tag} · ${a.w}×${a.h}</em><p>${a.d}</p></div></div>`}).join('');
+  $('#dexp').hidden=false};
+$('#dc').onclick=()=>$('#dexp').hidden=true;
+shelfUI();prog();
+
+</script>
+</body>
+</html>
